@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Text Heart - I Love You</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="c"></canvas>
+
+    <script>
+        const canvas = document.getElementById("c");
+        const ctx = canvas.getContext("2d");
+        let W, H, CX, CY, SCALE;
+        const DPR = Math.min(window.devicePixelRatio || 1, 2);
+        
+        const text = "I love you";
+        const points = [];
+        const TOTAL = 95; // Cantidad de textos que forman el corazón
+
+        function resize() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W * DPR;
+            canvas.height = H * DPR;
+            canvas.style.width = W + "px";
+            canvas.style.height = H + "px";
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(DPR, DPR);
+            CX = W / 2;
+            CY = H / 2 - 20;
+            SCALE = Math.min(W, H) * 0.014; // Escala adaptada a la pantalla
+            buildPoints();
+        }
+
+        // Fórmula matemática para dibujar la forma del corazón
+        function heart(t) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+            return {
+                x: x * SCALE,
+                y: -y * SCALE // Se invierte porque en Canvas las 'Y' crecen hacia abajo
+            };
+        }
+
+        function buildPoints() {
+            points.length = 0;
+            for (let i = 0; i < TOTAL; i++) {
+                const t = (i / TOTAL) * Math.PI * 2;
+                points.push({
+                    baseT: t,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function glowText(txt, x, y, angle, size) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.font = `bold ${size}px Arial, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            // Configuración del brillo Neón Rosa
+            ctx.shadowColor = "rgba(255, 120, 190, 0.95)";
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = "#fff"; // Texto blanco en el centro para dar realismo al neón
+            ctx.fillText(txt, 0, 0);
+            
+            // Capas extra de brillo
+            ctx.shadowBlur = 4;
+            ctx.fillStyle = "rgba(255, 105, 180, 1)";
+            ctx.fillText(txt, 0, 0);
+
+            ctx.restore();
+        }
+
+        // Bucle de animación (El latido)
+        function animate(time) {
+            ctx.clearRect(0, 0, W, H);
+            
+            // Factor de latido usando la función Seno basándonos en el tiempo
+            const pulse = 1 + 0.07 * Math.sin(time * 0.005);
+
+            points.forEach((p) => {
+                // Pequeño movimiento individual para que el texto fluya de forma orgánica
+                const t = p.baseT + Math.sin(time * 0.001 + p.phase) * 0.03;
+                const pos = heart(t);
+
+                // El ángulo hace que el texto gire siguiendo la curva del corazón
+                const angle = t + Math.PI / 2; 
+
+                // Dibujar cada texto en su posición correspondiente en el plano
+                glowText(
+                    text, 
+                    CX + pos.x * pulse, 
+                    CY + pos.y * pulse, 
+                    angle, 
+                    13 // Tamaño de la letra
+                );
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // Inicializadores de la página
+        window.addEventListener("resize", resize);
+        resize();
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
